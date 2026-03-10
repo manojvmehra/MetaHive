@@ -1,477 +1,389 @@
 import React, { useState, useEffect } from "react";
-import "./PropertyDetails.css";
-import home from "./home.png";
-import ThreeBackground from './ThreeBackground';
+import { useParams, useNavigate } from 'react-router-dom';
 import { ethers } from 'ethers';
 import { useWeb3 } from './context/Web3Context';
 import { useAuth } from './context/AuthContext';
-import { SENDER_ADDRESS, SENDER_ABI } from './contracts/SenderContract';
-import { useParams, useNavigate } from 'react-router-dom';
-import { db } from "./context/firebase"; // Ensure db is properly exported
-import { doc, deleteDoc, getDoc, updateDoc, collection, query, where, getDocs } from "firebase/firestore";  
-import PropertyReceipt from './receipt';  
-
-import b1 from './b1.jpg';
-import b2 from './b2.jpg';
-import be1 from './be1.jpg';
-import k1 from './k1.jpg';
-import { Color } from "three/src/Three.Core.js";
-
+import { apiGetPropertyById, apiGetUserById, apiCreatePurchase } from './api';
+import PropertyReceipt from './receipt';
+import { toast, ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
+import SchedulingModal from './SchedulingModal';
+import BuildingBadge from './BuildingBadge';
+import "./PropertyDetails.css";
 
 function PropertyDetails() {
-  const [showAgentPopup, setShowAgentPopup] = useState(false);
-  const navigate = useNavigate();
   const { id } = useParams();
-  const [selectedImage, setSelectedImage] = useState(null);
+  const navigate = useNavigate();
   const { isConnected, account } = useWeb3();
-  const { currentUser } = useAuth();
-  const [paymentStatus, setPaymentStatus] = useState('');
-  const [isSold, setIsSold] = useState(() => {
-    return localStorage.getItem(`property_${id}_sold`) === 'true'
-  });
+  const { currentUser, userRole } = useAuth();
+
   const [property, setProperty] = useState({});
-  const NFT_CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
   const [loading, setLoading] = useState(true);
-  const [userRole, setUserRole] = useState('');
-  const [currentUserEmail, setCurrentUserEmail] = useState(null);
+  const [isSold, setIsSold] = useState(() => localStorage.getItem(`property_${id}_sold`) === 'true');
+  const [nftMinted, setNftMinted] = useState('No');
+  const NFT_CONTRACT_ADDRESS = process.env.REACT_APP_NFT_CONTRACT_ADDRESS || "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+  const [paymentStatus, setPaymentStatus] = useState('');
+
   const [showReceipt, setShowReceipt] = useState(false);
   const [receiptData, setReceiptData] = useState(null);
 
-  const toggleAgentPopup = () => {
-    setShowAgentPopup(!showAgentPopup);
-  };
+  const [showSchedulingModal, setShowSchedulingModal] = useState(false);
+  const [builderInfo, setBuilderInfo] = useState({ name: 'Loading...', email: 'Loading...', phone: 'Loading...' });
 
-  const handleDelete = async () => {
-    if (window.confirm('Are you sure you want to delete this property?')) {
-      try {
-        // Query to find the property by ID
-        const propertiesCollection = collection(db, 'properties');
-        const q = query(propertiesCollection, where('id', '==', id)); // Query by ID
-        const querySnapshot = await getDocs(q);
-        
-        if (!querySnapshot.empty) {
-          const propertyDoc = querySnapshot.docs[0].ref; // Get the document reference
-          
-          // Delete the property document
-          await deleteDoc(propertyDoc);
-          alert('Property deleted successfully!');
-          navigate('/properties');
-          window.scrollTo(0, 0);
-        } else {
-          alert('Property not found.'); // Handle case where property does not exist
-        }
-      } catch (error) {
-        alert('Failed to delete property. Please try again.');
-      }
-    }
-  };
-
-  // Rest of your existing constants (images, features, amenities)
-  const images = [
-    { id: 1, url:be1 , alt: "Living Room" },
-    { id: 2, url:k1 , alt: "Kitchen" },
-    { id: 3, url: b1, alt: "Master Bedroom" },
-    { id: 4, url: b2, alt: "Bathroom" },
-  ];
-
-  const features = {
-    basics: [
-      { icon: "fa-bed", text: "Bedrooms", value: property.bedrooms },
-      { icon: "fa-bath", text: "Bathrooms", value: property.bathrooms },
-      { icon: "fa-ruler-combined", text: "Square Feet", value: property.area },
-      { icon: "fa-car", text: "Garage", value: "2 Cars" },
-      { icon: "fa-money-bill", text: "Furnished", value: property.furnished },
-    ],
-    comfort: [
-      { icon: "fa-fan", text: "Climate Control", value: "Central AC" },
-      { icon: "fa-swimming-pool", text: "Pool", value: "2" },
-      { icon: "fa-hot-tub", text: "Spa", value: "Jacuzzi" },
-      { icon: "fa-sun", text: "Lighting", value: "Smart LED" },
-    ],
-    security: [
-      { icon: "fa-shield-alt", text: "Security System", value: "24/7" },
-      { icon: "fa-video", text: "Surveillance", value: "HD Cameras" },
-      { icon: "fa-key", text: "Access", value: "Biometric" },
-      { icon: "fa-parking", text: "Parking", value: "Secured" },
-    ],
-  };
-
-  const amenities = [
-    "Smart Home System",
-    "24/7 Security",
-    "Fitness Center",
-    "Rooftop Garden",
-    "Wine Cellar",
-    "Home Theater",
-  ];
-
-  const handlePayment = async () => {
+  const fetchBuilderInfo = async () => {
     try {
-      if (!isConnected) {
-        alert('Please connect your wallet first');
-        return;
+      if (property.builderId) {
+        const userData = await apiGetUserById(property.builderId);
+        if (userData) {
+          setBuilderInfo({
+            name: userData.fullName || userData.name || 'Not available',
+            email: userData.email || 'Not available',
+            phone: userData.phone || 'Not available'
+          });
+        }
       }
-
-      if (!currentUser) {
-        alert('Please login to make a purchase');
-        setPaymentStatus('');
-        return;
-      }
-
-      const provider = new ethers.BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
-      const senderContract = new ethers.Contract(
-        SENDER_ADDRESS,
-        SENDER_ABI,
-        signer
-      );
-
-      const amountToSend = ethers.parseEther("0.00005");
-      setPaymentStatus('Processing payment...');
-
-      const tx = await senderContract.sendEther({ value: amountToSend });
-      await tx.wait();
-
-      // Update Firebase status
-      const propertiesCollection = collection(db, 'properties');
-      const q = query(propertiesCollection, where('id', '==', id));
-      const querySnapshot = await getDocs(q);
-
-      if (!querySnapshot.empty) {
-        const propertyDoc = querySnapshot.docs[0].ref;
-        await updateDoc(propertyDoc, { 
-          isSold: 'Sold',
-          buyerId: currentUser.uid,
-          buyerName: currentUser?.displayName || 'Anonymous',
-          buyerAddress: account,
-          soldAt: new Date().toISOString()
-        });
-        setIsSold(true);
-
-        // Generate receipt data after successful payment
-        const receiptInfo = {
-          builderName: property.builderName || 'Not available',
-          builderEmail: property.builderEmail || 'Not available',
-          builderId: property.builderId,
-          buyerName: currentUser?.displayName || 'Anonymous',
-          buyerAddress: account,
-          propertyDetails: {
-            title: property.title || 'N/A',
-            location: property.location || 'N/A',
-            area: property.area || 'N/A',
-            price: property.amount || 'N/A',
-            bedrooms: property.bedrooms || 'N/A',
-            bathrooms: property.bathrooms || 'N/A',
-            furnishedStatus: property.furnished || 'N/A',
-            buildingDescription: property.buildingDescription || 'N/A',
-            latitude: property.latitude || 'N/A',
-            longitude: property.longitude || 'N/A'
-          },
-          amountPaid: property.amount,
-          transactionHash: tx.hash,
-          contractAddress: SENDER_ADDRESS,
-          senderAddress: account,
-          receiverAddress: SENDER_ADDRESS
-        };
-
-        setReceiptData(receiptInfo);
-        setShowReceipt(true);
-        setPaymentStatus('');
-      }
-    } catch (error) {
-      console.error('Payment error:', error);
-      setPaymentStatus('');
-      if (error.code === 'ACTION_REJECTED') {
-        alert('Transaction was rejected by user');
-      } else if (error.code === 'INSUFFICIENT_FUNDS') {
-        alert('Insufficient funds to complete the transaction');
-      } else {
-        alert(`Payment failed: ${error.message || 'Please try again'}`);
-      }
+    } catch (e) {
+      console.error('Builder info error:', e);
     }
   };
 
-  const handleDownloadReceipt = async () => {
-    if (receiptData) {
-      const receipt = new PropertyReceipt(receiptData);
-      await receipt.downloadPDF();
-    }
+  const handleScheduleViewing = () => {
+    fetchBuilderInfo();
+    setShowSchedulingModal(true);
   };
 
+  // Fetch data
   useEffect(() => {
     const fetchPropertyDetails = async () => {
       setLoading(true);
       try {
-        const propertiesCollection = collection(db, 'properties');
-        const q = query(propertiesCollection, where('id', '==', id));
-        const querySnapshot = await getDocs(q);
-        
-        if (!querySnapshot.empty) {
-          const propertyDetails = querySnapshot.docs[0].data(); // Get the first document's data
-        
+        const docData = await apiGetPropertyById(id);
+        if (docData) {
+          const pDetails = docData.propertyDetails || {};
+          const isSoldStatus = (docData.status || '').toLowerCase() === 'sold' || (docData.isSold || '').toLowerCase() === 'yes' || (docData.isSold || '').toLowerCase() === 'sold';
+
           setProperty({
-            title: propertyDetails.title,
-            location: propertyDetails.location,
-            amount: propertyDetails.price,
-            isSold: propertyDetails.isSold,
-            bedrooms: propertyDetails.bedrooms,
-            bathrooms: propertyDetails.bathrooms,
-            area: propertyDetails.area,
-            furnished: propertyDetails.furnishedStatus,
-            // Add these builder details
-            builderName: propertyDetails.builderName || 'Not available',
-            builderEmail: propertyDetails.builderEmail || 'Not available',
-            builderId: propertyDetails.builderId,
-            buildingDescription: propertyDetails.buildingDescription,
-            // Add coordinates if available
-            latitude: propertyDetails.latitude || 'N/A',
-            longitude: propertyDetails.longitude || 'N/A'
+            title: docData.title || pDetails.title || 'Untitled',
+            location: docData.address || pDetails.address || docData.location || pDetails.location || 'Unknown Location',
+            amount: docData.price || pDetails.price || 0,
+            bedrooms: docData.bedrooms || pDetails.bedrooms || 0,
+            bathrooms: docData.bathrooms || pDetails.bathrooms || 0,
+            area: docData.area || pDetails.area || 0,
+            furnished: docData.furnishedStatus || pDetails.furnishedStatus || 'Non-Furnished',
+            builderName: docData.builderName || pDetails.builderName || 'Not available',
+            builderEmail: docData.builderEmail || 'Not available',
+            builderId: docData.builderId,
+            description: docData.description || pDetails.description || 'No description provided.',
+            rawMaterials: docData.rawMaterials || pDetails.rawMaterials || 'Standard construction materials used.',
+            buildingDescription: docData.buildingDescription || pDetails.buildingDescription || 'Modern architectural structure with premium finishes.',
+            details: docData.details || pDetails.details || 'Includes essential fittings and quality hardware.',
+            amenities: docData.amenities || pDetails.amenities || [],
+            nftData: docData.nftData || pDetails.nftData || {},
+            images: (() => {
+              const dImages = Array.isArray(docData.images) ? docData.images : [];
+              const pImages = Array.isArray(pDetails.images) ? pDetails.images : [];
+              const combined = [...new Set([...dImages, ...pImages])].filter(Boolean);
+              return combined;
+            })()
           });
 
-          setIsSold(propertyDetails.isSold === 'Sold');
-        } else {
-          alert('Property not found.');
+          setNftMinted(docData.NftMinted || pDetails.NftMinted || 'No');
+          setIsSold(isSoldStatus);
         }
       } catch (error) {
-        console.error('Error fetching property details:', error);
+        console.error('Error fetching property:', error);
       } finally {
         setLoading(false);
       }
     };
-    
     fetchPropertyDetails();
   }, [id]);
 
-  useEffect(() => {
-    const fetchCurrentUserDetails = async () => {
-      console.log('Checking currentUser:', currentUser); // Debug log 1
+  const handlePayment = async () => {
+    try {
+      if (nftMinted !== 'Yes') return;
+      if (!isConnected) { alert('Connect wallet first'); return; }
+      if (!currentUser) { alert('Login to purchase'); return; }
 
-      if (currentUser) {
-        try {
-          // Get the current user's document
-          const userRef = doc(db, 'Users', currentUser.uid);
-          console.log('Fetching user document for UID:', currentUser.uid); // Debug log 2
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
 
-          const userSnap = await getDoc(userRef);
+      const realTokenId = property.nftData?.realTokenId;
+      const builderWallet = property.nftData?.mintedBy;
 
-          if (userSnap.exists()) {
-            const userData = userSnap.data();
-            console.log('Found user data:', userData); // Debug log 3
-            console.log('Builder email:', property.builderEmail); // Debug log 4
-            
-            setCurrentUserEmail(userData.email);
-            
-          
-          } else {
-            console.log('No user document found for:', currentUser.uid); // Debug error 1
-          }
-        } catch (error) {
-          console.error('Error fetching current user:', error); // Debug error 2
-        }
-      } else {
-        console.log('No currentUser available'); // Debug error 3
+      if (realTokenId === undefined || !builderWallet) {
+        alert("NFT data incomplete."); return;
       }
-    };
 
-    fetchCurrentUserDetails();
-  }, [currentUser, property.builderEmail]); // Added property.builderEmail as dependency
-  
+      const NFT_ABI = ["function buyProperty(uint256 tokenId, address payable currentOwner) public payable"];
+      const nftContract = new ethers.Contract(NFT_CONTRACT_ADDRESS, NFT_ABI, signer);
+      const amountToSend = ethers.parseEther("0.00005");
+
+      setPaymentStatus('Processing payment...');
+      const tx = await nftContract.buyProperty(realTokenId, builderWallet, { gasLimit: 500000, value: amountToSend });
+      await tx.wait();
+
+      toast.success('NFT transferred successfully from Builder to Buyer!', { theme: 'colored' });
+      const buyerWallet = await signer.getAddress();
+
+      await apiCreatePurchase({
+        propertyId: id,
+        builderId: property.builderId,
+        amount: property.amount,
+        transactionHash: tx.hash,
+        buyerAddress: buyerWallet,
+        buyerName: currentUser?.displayName || 'Anonymous'
+      });
+
+      setIsSold(true);
+      setPaymentStatus('');
+
+      setReceiptData({
+        builderName: property.builderName,
+        builderEmail: property.builderEmail,
+        buyerName: currentUser?.displayName,
+        buyerAddress: account,
+        propertyDetails: {
+          title: property.title, location: property.location, area: property.area, price: property.amount,
+          bedrooms: property.bedrooms, bathrooms: property.bathrooms, furnishedStatus: property.furnished,
+          nftMinted: nftMinted
+        },
+        amountPaid: property.amount, transactionHash: tx.hash, contractAddress: NFT_CONTRACT_ADDRESS,
+        senderAddress: account, receiverAddress: builderWallet
+      });
+      setShowReceipt(true);
+    } catch (error) {
+      console.error('Payment error:', error);
+      alert(`Payment failed: ${error.message || 'Please try again'}`);
+      setPaymentStatus('');
+    }
+  };
+
+  if (loading) return null; // or a spinner
+
+  const heroImage = property.images && property.images.length > 0
+    ? property.images[0]
+    : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=2000&q=80';
 
   return (
-    <>
-      <ThreeBackground />
-      <div className={`property-details ${isSold ? 'sold-out' : ''}`}>
-        <div className="property-header">
-          <div className="header-content" style={{display: 'flex', flexDirection: 'column', alignItems: 'flex-start'}}>
-          <h1 className="property-title">{property.title}</h1>
-              <div className="property-location">
-                <i className="fas fa-map-marker-alt"></i>
-                {property.location}
-              </div>
-            <div className="title-price-row">
-              
-              <div className="property-price">${property.amount}</div>
-            </div>
-          
-            <div className="property-tags">
-              <span className="tag">Premium</span>
-              <span className="tag">Verified</span>
-              {isSold ? (
-                <span className="tag sold">Sold</span>
-              ) : (
-                <span className="tag">New</span>
-              )}
-            </div>
+    <div className="pd-page">
+      <ToastContainer position="top-right" autoClose={5000} />
+
+      {/* Hero Panoramic Image */}
+      <div className="pd-hero">
+        <img src={heroImage} alt="Property" className="pd-hero-img" />
+        <div className="pd-hero-overlay"></div>
+        <div className="pd-hero-content">
+          <h1 className="pd-title">{property.title}</h1>
+          <div className="pd-location">
+            <i className="fas fa-map-marker-alt"></i>
+            {property.location}
           </div>
         </div>
+      </div>
 
-        <div className="gallery-container">
-          <div className="main-image">
-            <img src={selectedImage || images[0].url} alt="Main view" />
-            {isSold && (
-              <div className="sold-overlay">
-                <span className="sold-text">SOLD OUT</span>
-              </div>
-            )}
+      {/* Full Width Stats Bar */}
+      <div className="pd-stats-bar">
+        <div className="pd-stats-inner">
+          <div className="pd-stat-group price">
+            <span className="pd-stat-label">Price</span>
+            <span className="pd-stat-value">${Number(property.amount).toLocaleString()}</span>
           </div>
-          <div className="gallery-thumbnails">
-            {images.map((image) => (
-              <div
-                key={image.id}
-                className={`thumbnail ${
-                  selectedImage === image.url ? "active" : ""
-                }`}
-                onClick={() => setSelectedImage(image.url)}
-              >
-                <img src={image.url} alt={image.alt} />
-              </div>
-            ))}
+          <div className="pd-stat-group">
+            <span className="pd-stat-label">Bedrooms</span>
+            <span className="pd-stat-value">{property.bedrooms}</span>
+          </div>
+          <div className="pd-stat-group">
+            <span className="pd-stat-label">Bathrooms</span>
+            <span className="pd-stat-value">{property.bathrooms}</span>
+          </div>
+          <div className="pd-stat-group">
+            <span className="pd-stat-label">Area</span>
+            <span className="pd-stat-value">{property.area} sqft</span>
+          </div>
+          <div className="pd-stat-group">
+            <span className="pd-stat-label">Furnished</span>
+            <span className="pd-stat-value">{property.furnished}</span>
           </div>
         </div>
+      </div>
 
-        <div className="property-details-grid">
-          <div className="property-description">
-            <h2 className="description-title">About this property</h2>
-            <div className="description-content">
-              <p>
-                Experience luxury living at its finest in this stunning penthouse
-                suite. Featuring breathtaking city views, premium finishes, and
-                state-of-the-art amenities, this property represents the pinnacle
-                of urban sophistication.
-              </p>
-              <div className="highlights">
-                <h3>Property Highlights</h3>
-                <ul>
-                  <li>Floor-to-ceiling windows with panoramic views</li>
-                  <li>Custom Italian kitchen with premium appliances</li>
-                  <li>Private elevator access</li>
-                  <li>Smart home automation system</li>
-                </ul>
-              </div>
-            </div>
-          </div>
+      {/* Main 2-column Grid */}
+      <div className="pd-main-grid">
 
-          <div className="property-sidebar">
-            <div className="features-section">
-              <h2 className="features-title">Property Features</h2>
-              {Object.entries(features).map(([category, items]) => (
-                <div key={category} className="feature-category">
-                  <h3 className="category-title">
-                    {category.charAt(0).toUpperCase() + category.slice(1)}
-                  </h3>
-                  <div className="features-list">
-                    {items.map((feature, index) => (
-                      <div key={index} className="feature-item">
-                        <div className="feature-icon">
-                          <i className={`fas ${feature.icon}`}></i>
-                        </div>
-                        <div className="feature-content">
-                          <div className="feature-text">{feature.text}</div>
-                          <div className="feature-value">{feature.value}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+        {/* Left Column */}
+        <div className="pd-left">
 
-            <div className="amenities-section">
-              <h2 className="features-title">Amenities</h2>
-              <div className="amenities-list">
-                {amenities.map((amenity, index) => (
-                  <div key={index} className="amenity-item">
-                    <i className="fas fa-check"></i>
-                    <span>{amenity}</span>
+          {property.images && property.images.length > 1 && (
+            <div className="pd-section">
+              <h2>Property Gallery</h2>
+              <div className="pd-gallery-grid">
+                {property.images.slice(1).map((img, idx) => (
+                  <div key={idx} className="pd-gallery-item">
+                    <img src={img} alt={`Gallery ${idx}`} onClick={() => window.open(img, '_blank')} />
                   </div>
                 ))}
               </div>
             </div>
+          )}
+
+          <div className="pd-section">
+            <h2>About this property</h2>
+            <p className="pd-desc-text">{property.description}</p>
           </div>
-        </div>
 
-        <div className="contact-section">
-          <div className="agent-info">
-            <div className="agent-avatar">
-              <i className="fas fa-user-circle"></i>
-            </div>
-            <div className="agent-details">
-              <h3>{property.builderName}</h3>
-              <p>Luxury Property Specialist</p>
-            </div>
-          </div>
-          <div className="contact-buttons">
-   
-          <button 
-        className="contact-button" 
-        onClick={toggleAgentPopup}
-      >
-        <i className="fas fa-phone-alt"></i> Contact Builder
-      </button>
-       {!isSold ? (
-    <>
-      
-
-      <button 
-        className={`pay-button`}
-        onClick={handlePayment}
-        disabled={!isConnected}
-        style={{ cursor: !isConnected ? 'not-allowed' : 'pointer' }}
-      >
-        <i className="fas fa-credit-card"></i>
-        Pay Now
-      </button>
-    </>
-  ) : (
-    // Only show delete button if current user's email matches builder's email
-  (
-      <button 
-        className="delete-button"
-        onClick={handleDelete}
-      >
-        <i className="fas fa-trash"></i> Delete Property
-      </button>
-    )
-  )}
-
-  {paymentStatus && (
-    <div className={`payment-status ${paymentStatus.includes('failed') ? 'error' : ''}`}>
-      {paymentStatus}
-    </div>
-  )}
-</div>
-        </div>
-
-        {showAgentPopup && (
-          <>
-            <div className="overlay" onClick={toggleAgentPopup}></div>
-            <div className="agent-popup">
-              <div className="popup-content">
-                <span className="close-button" onClick={toggleAgentPopup}>&times;</span>
-                <h2>Builder Details</h2>
-                <p><strong>Name:</strong> {property.builderName || 'Not available'}</p>
-                <p><strong>Email:</strong> {property.builderEmail || 'Not available'}</p>
-                <p><strong>Address:</strong> 123 Luxury St, Metropolis</p>
-                <p className="rating">⭐⭐⭐⭐⭐</p>
+          <div className="pd-section">
+            <h2>Building Specifications</h2>
+            <div className="pd-specs-grid">
+              <div className="pd-spec-card">
+                <i className="fas fa-tools"></i>
+                <div className="pd-spec-info">
+                  <span className="label">Raw Materials</span>
+                  <p>{property.rawMaterials}</p>
+                </div>
+              </div>
+              <div className="pd-spec-card">
+                <i className="fas fa-building"></i>
+                <div className="pd-spec-info">
+                  <span className="label">Structure</span>
+                  <p>{property.buildingDescription}</p>
+                </div>
+              </div>
+              <div className="pd-spec-card">
+                <i className="fas fa-info-circle"></i>
+                <div className="pd-spec-info">
+                  <span className="label">Fittings & Details</span>
+                  <p>{property.details}</p>
+                </div>
               </div>
             </div>
-          </>
-        )}
+          </div>
+
+          {property.amenities && property.amenities.length > 0 && (
+            <div className="pd-section">
+              <h2>Amenities</h2>
+              <div className="pd-amenities-list">
+                {property.amenities.map((item, idx) => (
+                  <span key={idx} className="pd-amenity-tag">
+                    <i className="fas fa-check"></i>
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="pd-section">
+            <h2>On-Chain Ownership</h2>
+            <div className="pd-card">
+              <div className="pd-card-header">
+                <i className="fas fa-certificate"></i>
+                <span>NFT Verification Box</span>
+              </div>
+              <div className="pd-card-body">
+                <BuildingBadge
+                  key={`badge-${isSold}-${nftMinted}`}
+                  contractAddress={NFT_CONTRACT_ADDRESS}
+                  tokenId={0}
+                  isSold={isSold}
+                  propertyTitle={property.title}
+                  nftMinted={nftMinted}
+                  propertyId={id}
+                  onMinted={() => setNftMinted('Yes')}
+                />
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {/* Right Column */}
+        <div className="pd-right">
+
+          <div className="pd-card highlight">
+            <div className="pd-card-header">
+              <span>Purchase Actions</span>
+            </div>
+            <div className="pd-card-body">
+              <div className="pd-actions">
+                <button className="pd-action-btn" onClick={() => {
+                  fetchBuilderInfo();
+                  window.location.href = `mailto:${builderInfo.email}?subject=Inquiry about ${property.title}`;
+                }}>
+                  <i className="fas fa-envelope"></i>
+                  Contact Builder
+                </button>
+                <button className="pd-action-btn" onClick={handleScheduleViewing}>
+                  <i className="fas fa-calendar-alt"></i>
+                  Schedule a Visit
+                </button>
+
+                {isSold ? (
+                  <button className="pd-action-btn sold" disabled>Sold Out</button>
+                ) : userRole?.toLowerCase() === 'buyer' ? (
+                  <button
+                    className={`pd-action-btn buy ${nftMinted === 'Yes' && isConnected ? 'primary' : ''}`}
+                    onClick={handlePayment}
+                    disabled={!isConnected || nftMinted !== 'Yes' || paymentStatus !== ''}
+                  >
+                    {paymentStatus ? paymentStatus : nftMinted === 'Yes' ? 'Buy Property' : 'NFT Not Minted'}
+                  </button>
+                ) : (
+                  <p style={{ fontSize: '12px', color: '#9ca3af', textAlign: 'center', marginTop: '10px' }}>
+                    Login as Buyer to purchase
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="pd-card">
+            <div className="pd-card-header">
+              <span>Builder Information</span>
+            </div>
+            <div className="pd-card-body">
+              <div className="pd-builder-profile">
+                <div className="pd-builder-avatar">
+                  {property.builderName?.charAt(0)}
+                </div>
+                <div className="pd-builder-text">
+                  <h4>{property.builderName}</h4>
+                  <p>Verified Property Developer</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
       </div>
+
+      <SchedulingModal
+        isOpen={showSchedulingModal}
+        onClose={() => setShowSchedulingModal(false)}
+        builderInfo={builderInfo}
+        propertyInfo={{ title: property.title, location: property.location }}
+      />
+
       {showReceipt && receiptData && (
         <div className="receipt-modal-overlay">
           <div className="receipt-modal">
             <button className="close-modal" onClick={() => setShowReceipt(false)}>×</button>
-            <div dangerouslySetInnerHTML={{ 
-              __html: new PropertyReceipt(receiptData).generateHTMLReceipt() 
-            }} />
-            <button className="download-receipt" onClick={handleDownloadReceipt}>
-              Download Receipt
+            <div dangerouslySetInnerHTML={{ __html: new PropertyReceipt(receiptData).generateHTMLReceipt() }} />
+            <button
+              className="pd-action-btn primary"
+              style={{ marginTop: '24px' }}
+              onClick={async () => {
+                const receipt = new PropertyReceipt(receiptData);
+                await receipt.downloadPDF();
+              }}
+            >
+              Download PDF Receipt
             </button>
           </div>
         </div>
       )}
-    </>
+
+    </div>
   );
 }
 

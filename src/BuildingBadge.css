@@ -1,0 +1,538 @@
+/* ============================================
+   BUILDING BADGE.CSS — NFT Badge Component
+   MetaHive Design System (Dark Minimal)
+   ============================================ */
+
+/* ---- Main Container ---- */
+.building-badge {
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.badge-container {
+  background: #111;
+  border: 1px solid #232323;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  margin: 0 auto;
+  transition: all 0.3s ease;
+}
+
+.badge-container:hover {
+  border-color: #3a3a3a;
+  transform: translateY(-3px);
+}
+
+/* ---- Badge Header ---- */
+.badge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #2a2a2a;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.badge-header h3 {
+  font-family: 'Outfit', sans-serif;
+  color: #ffffff;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.verified-stamp {
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.22);
+  color: #4ade80;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.verified-stamp i {
+  color: #4ade80;
+}
+
+/* ---- Badge Content ---- */
+.badge-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-bottom: 16px;
+  align-items: center;
+  text-align: center;
+}
+
+.badge-image {
+  flex: 0 0 200px;
+  height: 200px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #232323;
+}
+
+.badge-image img {
+  width: 80%;
+  height: 80%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.badge-image img:hover {
+  transform: scale(1.04);
+}
+
+.badge-info {
+  flex: 1;
+  min-width: 160px;
+  color: #a3a3a3;
+}
+
+.badge-info h4 {
+  font-family: 'Outfit', sans-serif;
+  color: #ffffff;
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.badge-info p {
+  margin: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.badge-info i {
+  color: #9ca3af;
+  width: 16px;
+}
+
+/* ---- Badge Footer ---- */
+.badge-footer {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #2a2a2a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #9ca3af;
+  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge-authenticity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.badge-authenticity::before {
+  content: '✓';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 50%;
+  color: #4ade80;
+  font-size: 10px;
+}
+
+/* ---- Mint Section ---- */
+.mint-section {
+  text-align: center;
+  margin: 24px 0;
+}
+
+.mint-button {
+  background: #ffffff;
+  color: #0a0a0a;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mint-button:hover {
+  background: #e5e5e5;
+  transform: translateY(-2px);
+}
+
+.mint-button:disabled {
+  background: #2a2a2a;
+  color: #9ca3af;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---- Badge Error State ---- */
+.badge-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px;
+  color: #9ca3af;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---- Mint Form ---- */
+.mint-form-container,
+.mint-form {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.mint-form h3 {
+  font-family: 'Outfit', sans-serif;
+  text-align: center;
+  margin-bottom: 24px;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #9ca3af;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: 'Manrope', sans-serif;
+  background: transparent;
+  color: #ffffff;
+  transition: border-color 0.2s;
+  outline: none;
+}
+
+.form-group input:focus {
+  border-color: #ffffff;
+}
+
+.form-group input::placeholder {
+  color: #9ca3af;
+}
+
+.form-help {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.cancel-button {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  padding: 11px 24px;
+  border-radius: 12px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.cancel-button:hover {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+/* ---- Modal ---- */
+.modal {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(8px);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: #141414;
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+.close {
+  color: #9ca3af;
+  float: right;
+  font-size: 24px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: color 0.2s;
+  background: none;
+  border: none;
+  line-height: 1;
+}
+
+.close:hover {
+  color: #ffffff;
+}
+
+/* ---- NFT Badge ---- */
+.nft-badge {
+  background: #0a0a0a !important;
+  border: 1px solid #232323 !important;
+  border-radius: 12px !important;
+  padding: 32px !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  transition: all 0.3s ease;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.nft-badge:hover {
+  border-color: #444 !important;
+  transform: translateY(-4px);
+}
+
+.nft-badge h3 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  margin-bottom: 24px;
+  color: #ffffff !important;
+  text-align: center;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  border-bottom: 1px solid #232323 !important;
+  padding-bottom: 16px;
+  width: 100%;
+}
+
+/* NFT image */
+.nft-image {
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 1px solid #232323 !important;
+  transition: transform 0.3s ease;
+}
+
+.nft-image:hover {
+  transform: scale(1.02);
+}
+
+/* ---- QR Code ---- */
+.qr-code-container {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  border-radius: 12px;
+  padding: 16px;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto;
+}
+
+.qr-code-image {
+  width: 150px;
+  height: 150px;
+  border-radius: 4px;
+}
+
+.qr-overlay {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #0a0a0a;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.qr-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.qr-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.qr-loading i {
+  font-size: 1.8rem;
+  color: #9ca3af;
+}
+
+.qr-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #232323;
+  border-radius: 10px;
+  color: #a3a3a3;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.qr-info i {
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+/* ---- Badge Details ---- */
+.badge-details {
+  width: 100%;
+  background: #0d0d0d !important;
+  border: 1px solid #1a1a1a !important;
+  padding: 24px;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+
+.badge-details p {
+  margin: 12px 0;
+  font-size: 13px;
+  color: #a3a3a3 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1.4;
+}
+
+.badge-details strong {
+  font-family: 'Manrope', sans-serif;
+  font-size: 10px;
+  font-weight: 800;
+  color: #4b5563 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  flex-shrink: 0;
+}
+
+.badge-details a {
+  color: #ffffff;
+  text-decoration: underline;
+  transition: opacity 0.2s;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.badge-details a:hover {
+  opacity: 0.8;
+}
+
+/* ---- Error Message ---- */
+.error-message {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.22);
+  color: #f87171;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* ---- Responsive ---- */
+@media (max-width: 600px) {
+  .badge-content {
+    flex-direction: column;
+  }
+
+  .badge-image {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+
+  .badge-header {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+
+  .form-buttons {
+    flex-direction: column;
+  }
+}
